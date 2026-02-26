@@ -1,0 +1,292 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cidade Limpa</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial, sans-serif;}
+
+body{
+overflow:hidden;
+background:linear-gradient(#87CEEB 60%, #58b958 60%);
+}
+
+.screen{
+position:absolute;
+width:100%;
+height:100%;
+display:flex;
+flex-direction:column;
+justify-content:center;
+align-items:center;
+transition:opacity 0.6s ease, transform 0.6s ease;
+}
+
+.hidden{
+opacity:0;
+pointer-events:none;
+transform:scale(1.1);
+}
+
+/* MENU */
+#menu h1{
+font-size:50px;
+color:white;
+text-shadow:3px 3px 0px #2e7d32;
+margin-bottom:20px;
+}
+
+input{
+padding:12px;
+font-size:18px;
+border-radius:8px;
+border:none;
+margin-bottom:15px;
+}
+
+button{
+padding:14px 30px;
+font-size:18px;
+border:none;
+border-radius:10px;
+cursor:pointer;
+background:#2E7D32;
+color:white;
+margin:5px;
+transition:0.2s;
+}
+
+button:hover{
+transform:scale(1.05);
+background:#1b5e20;
+}
+
+/* TRANSIÇÃO */
+#transition{
+background:black;
+color:white;
+font-size:40px;
+z-index:5;
+}
+
+/* JOGO */
+#game{
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:flex-start;
+padding-top:20px;
+}
+
+#hud{
+color:white;
+font-size:20px;
+margin-bottom:10px;
+background:rgba(0,0,0,0.4);
+padding:8px 15px;
+border-radius:10px;
+}
+
+#city{
+position:relative;
+width:95%;
+height:75%;
+border-radius:20px;
+overflow:hidden;
+background:linear-gradient(#87CEEB 50%, #4caf50 50%);
+}
+
+/* prédios */
+.building{
+position:absolute;
+bottom:40%;
+width:100px;
+height:200px;
+background:#ccc;
+border:3px solid #999;
+border-radius:5px;
+}
+
+/* rua */
+#road{
+position:absolute;
+bottom:0;
+width:100%;
+height:40%;
+background:#444;
+}
+
+/* lixos */
+.trash{
+position:absolute;
+width:35px;
+height:35px;
+cursor:pointer;
+transition:0.2s;
+}
+
+.trash:hover{
+transform:scale(1.2);
+}
+
+/* ranking */
+#ranking{
+margin-top:10px;
+background:rgba(0,0,0,0.4);
+padding:10px;
+border-radius:10px;
+color:white;
+max-height:120px;
+overflow:auto;
+font-size:14px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="menu" class="screen">
+<h1>🌆 Cidade Limpa</h1>
+<input type="text" id="playerName" placeholder="Digite seu nome">
+<button onclick="startGame()">Começar</button>
+</div>
+
+<div id="transition" class="screen hidden">
+Entrando na Cidade...
+</div>
+
+<div id="game" class="screen hidden">
+<div id="hud">
+Fase: <span id="level">1</span> |
+Tempo: <span id="time">30</span> |
+Pontos: <span id="score">0</span>
+</div>
+
+<div id="city">
+<div id="road"></div>
+</div>
+
+<div id="ranking"></div>
+
+<button onclick="goMenu()">Menu</button>
+</div>
+
+<script>
+let player="";
+let score=0;
+let time=30;
+let level=1;
+let interval;
+let trashCount=8;
+
+function startGame(){
+player=document.getElementById("playerName").value.trim();
+if(player===""){ alert("Digite seu nome!"); return; }
+
+document.getElementById("menu").classList.add("hidden");
+document.getElementById("transition").classList.remove("hidden");
+
+setTimeout(()=>{
+document.getElementById("transition").classList.add("hidden");
+document.getElementById("game").classList.remove("hidden");
+initLevel();
+},1500);
+}
+
+function initLevel(){
+score=0;
+time=30 - (level-1)*5;
+if(time<10) time=10;
+
+document.getElementById("level").innerText=level;
+document.getElementById("score").innerText=score;
+document.getElementById("time").innerText=time;
+
+spawnCity();
+spawnTrash();
+
+clearInterval(interval);
+interval=setInterval(()=>{
+time--;
+document.getElementById("time").innerText=time;
+
+if(time<=0){
+clearInterval(interval);
+saveRanking();
+alert("Fim da fase! Pontos: "+score);
+level++;
+initLevel();
+}
+},1000);
+}
+
+function spawnCity(){
+const city=document.getElementById("city");
+city.innerHTML='<div id="road"></div>';
+
+for(let i=0;i<4;i++){
+let b=document.createElement("div");
+b.className="building";
+b.style.left=(i*22+5)+"%";
+b.style.height=(150+Math.random()*100)+"px";
+city.appendChild(b);
+}
+}
+
+function spawnTrash(){
+const city=document.getElementById("city");
+
+for(let i=0;i<trashCount;i++){
+let trash=document.createElement("div");
+trash.className="trash";
+trash.innerHTML="🗑️";
+
+let x=Math.random()*85;
+let y=Math.random()*70;
+
+trash.style.left=x+"%";
+trash.style.top=y+"%";
+
+trash.onclick=function(){
+score++;
+document.getElementById("score").innerText=score;
+trash.remove();
+}
+
+city.appendChild(trash);
+}
+}
+
+function goMenu(){
+clearInterval(interval);
+level=1;
+document.getElementById("game").classList.add("hidden");
+document.getElementById("menu").classList.remove("hidden");
+showRanking();
+}
+
+function saveRanking(){
+let ranking=JSON.parse(localStorage.getItem("ranking"))||[];
+ranking.push({nome:player,pontos:score});
+ranking.sort((a,b)=>b.pontos-a.pontos);
+localStorage.setItem("ranking",JSON.stringify(ranking.slice(0,5)));
+showRanking();
+}
+
+function showRanking(){
+let ranking=JSON.parse(localStorage.getItem("ranking"))||[];
+let html="<b>🏆 Ranking:</b><br>";
+ranking.forEach((r,i)=>{
+html+=`${i+1}º - ${r.nome} (${r.pontos})<br>`;
+});
+document.getElementById("ranking").innerHTML=html;
+}
+
+showRanking();
+</script>
+
+</body>
+</html>
